@@ -19,7 +19,7 @@
    PICTURE: the name grid and the reveal card are the picture
    COLOUR and TYPE: alarm red field, ink, sharp yellow; Bungee titles, Rubik body
    LAYOUT: one phone-width column, big tap targets, red band on top */
-:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#141012);--card:light-dark(#fff,#221a1d);--ink:light-dark(#1a1214,#f5eeee);--mut:light-dark(#6c5f63,#ab9ea2);--line:light-dark(#e5d9d9,#3a2e32);--red:#e3342f;--red2:light-dark(#c4221d,#ff5a52);--yel:#ffcc33;--cword:light-dark(#1d5fd1,#7db4ff);--cimp:light-dark(#8a35c4,#d49bff);--ccat:light-dark(#0b7568,#4fd0bd);--chint:light-dark(#a84f00,#ffae57)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#141012);--card:light-dark(#fff,#221a1d);--ink:light-dark(#1a1214,#f5eeee);--mut:light-dark(#6c5f63,#ab9ea2);--line:light-dark(#e5d9d9,#3a2e32);--red:#e3342f;--red2:light-dark(#c4221d,#ff5a52);--yel:#ffcc33;--cword:light-dark(#1d5fd1,#7db4ff);--ccat:light-dark(#0b7568,#4fd0bd);--chint:light-dark(#a84f00,#ffae57)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
@@ -117,7 +117,7 @@ details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;alig
 .card .big{font-size:clamp(34px,11vw,54px);overflow-wrap:anywhere}
 .card .sub{margin:16px 0 0;font-size:18px}
 .card .sub b{font-family:Bungee,sans-serif;font-weight:400;font-size:24px;display:block;margin-top:4px}
-.c-word{color:var(--cword)}.c-imp{color:var(--cimp)}.card .c-cat{color:var(--ccat)}.card .c-hint{color:var(--chint)}
+.c-word{color:var(--cword)}.card .c-cat{color:var(--ccat)}.card .c-hint{color:var(--chint)}
 .ov .go{max-width:480px;margin:18px auto 0}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 </style>
@@ -252,7 +252,7 @@ function openCard(p){
     const imp=R.imps.includes(p),o=R.opt,cat=o.cat?`<p class="sub">Category<b class="c-cat">${esc(R.cat)}</b></p>`:'';
     const extra=R.imps.length>1?`<p class="sub">There are ${R.imps.length} imposters this round.</p>`:'';
     const hint=o.hint?(R.hint?`<p class="sub">Your hint<b class="c-hint">${esc(R.hint)}</b></p>`:'<p class="sub">No hint for this word. Bluff it.</p>'):'<p class="sub">No hint. Listen close and blend in.</p>';
-    const body=`<p class="lab">${esc(p)}, your word is</p><div class="big ${imp?'c-imp':'c-word'}">${imp?'Imposter':esc(R.word)}</div>${cat}${imp?hint:'<p class="sub">Don\'t make your clue too obvious.</p>'}${extra}`;
+    const body=`<p class="lab">${esc(p)}, your word is</p><div class="big c-word">${imp?'Imposter':esc(R.word)}</div>${cat}${imp?hint:'<p class="sub">Don\'t make your clue too obvious.</p>'}${extra}`;
     ov.innerHTML=`<div class="card">${body}</div><button class="go" id="hide">Got it. Hide and pass</button>`;
     $('#hide').focus();
     $('#hide').onclick=()=>{if(!R.seen.includes(p))R.seen.push(p);ov.hidden=true;ov.innerHTML='';save();renderReveal()};
