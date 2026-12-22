@@ -19,7 +19,7 @@
    PICTURE: the name grid and the reveal card are the picture
    COLOUR and TYPE: alarm red field, ink, sharp yellow; Bungee titles, Rubik body
    LAYOUT: one phone-width column, big tap targets, red band on top */
-:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#141012);--card:light-dark(#fff,#221a1d);--ink:light-dark(#1a1214,#f5eeee);--mut:light-dark(#6c5f63,#ab9ea2);--line:light-dark(#e5d9d9,#3a2e32);--red:#e3342f;--red2:light-dark(#c4221d,#ff5a52);--yel:#ffcc33}
+:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#141012);--card:light-dark(#fff,#221a1d);--ink:light-dark(#1a1214,#f5eeee);--mut:light-dark(#6c5f63,#ab9ea2);--line:light-dark(#e5d9d9,#3a2e32);--red:#e3342f;--red2:light-dark(#c4221d,#ff5a52);--yel:#ffcc33;--cword:light-dark(#1d5fd1,#7db4ff);--cimp:light-dark(#8a35c4,#d49bff);--ccat:light-dark(#0b7568,#4fd0bd);--chint:light-dark(#a84f00,#ffae57)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
@@ -73,7 +73,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 .sw input{appearance:none;flex:none;width:54px;height:32px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
 .sw input::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0004}
 .sw input:checked{background:var(--red)}.sw input:checked::after{transform:translateX(22px)}
-input[type=range]{width:100%;accent-color:var(--red);min-height:36px}
 textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
 details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;align-items:center}
 .warn{color:var(--red2);font-weight:500;min-height:24px;margin:10px 0 0;font-size:15px}
@@ -102,13 +101,7 @@ details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;alig
     <h2>Rules</h2>
     <label class="sw"><span><b>Hint for the imposter</b><small>Imposter sees a related word instead of nothing</small></span><input type="checkbox" id="thint"></label>
     <label class="sw"><span><b>Show the category</b><small>Everyone, imposter included, sees the category</small></span><input type="checkbox" id="tcat"></label>
-    <div style="border-top:1px solid var(--line);padding-top:12px">
-      <b style="font-weight:500">Chance an imposter starts</b>
-      <input type="range" id="odds" min="0" max="100" step="5" aria-label="Imposter start chance compared to other players">
-      <p class="note" id="oddsnote"></p>
-    </div>
   </div>
-  <div class="panel" id="scorebox"></div>
   <p class="warn" id="warn"></p>
   <button class="go" id="start" style="margin-top:6px">Start round</button>
 </section>
@@ -124,6 +117,7 @@ details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;alig
 .card .big{font-size:clamp(34px,11vw,54px);overflow-wrap:anywhere}
 .card .sub{margin:16px 0 0;font-size:18px}
 .card .sub b{font-family:Bungee,sans-serif;font-weight:400;font-size:24px;display:block;margin-top:4px}
+.c-word{color:var(--cword)}.c-imp{color:var(--cimp)}.card .c-cat{color:var(--ccat)}.card .c-hint{color:var(--chint)}
 .ov .go{max-width:480px;margin:18px auto 0}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 </style>
@@ -162,37 +156,15 @@ details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;alig
 </section>
 
 <style>
-.ires{border-top:1px solid var(--line);padding:14px 0}.ires:first-of-type{border-top:0;padding-top:4px}
-.ires h3{margin:0 0 8px;font-size:20px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chk{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px}
-.chk input{width:22px;height:22px;accent-color:var(--red)}
 .btns{display:grid;gap:10px;margin-top:16px}
 </style>
 <section id="result" hidden>
   <div class="panel hero" id="rhero"></div>
-  <div class="panel">
-    <h2>How did it go?</h2>
-    <div id="ilist"></div>
-    <p class="note">Imposter who gets away: +2. Caught but guesses the word: +1. Everyone else: +1 for each imposter caught.</p>
-  </div>
   <div class="btns">
-    <button class="go" id="next">Add points and play again</button>
-    <button id="nopts">Play again, no points</button>
+    <button class="go" id="next">Continue</button>
     <button id="back">Back to setup</button>
   </div>
 </section>
-
-<style>
-.sc{list-style:none;margin:0;padding:0}
-.sc li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
-.sc li:first-child{border-top:0}
-.sc .n{flex:1;font-weight:500;overflow-wrap:anywhere}
-.sc .p{font-family:Bungee,sans-serif;font-size:22px;min-width:44px;text-align:right}
-.sc button{width:44px;padding:0;font-size:20px}
-.sc li.lead .n::after{content:" leading";color:var(--red2);font-size:13px;font-weight:700}
-</style>
 
 </main>
 
@@ -225,27 +197,20 @@ const rnd=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]/42949672
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 let players=st.get('players',[]);
-let S=Object.assign({imps:1,hint:true,cat:true,odds:50,cats:Object.keys(CATS),custom:''},st.get('settings',{}));
+let S=Object.assign({imps:1,hint:true,cat:true,cats:Object.keys(CATS),custom:''},st.get('settings',{}));
 if(S.v!==2){S.cats=[...new Set(S.cats.concat(['Superpowers','Anime','US states','Capital cities']))];S.v=2;delete S.free}
+delete S.odds;
 S.cats=S.cats.filter(c=>CATS[c]||c==='Your words');
-let scores=st.get('scores',{});
 let used=st.get('used',[]);
-let R=null, resetArm=false;
-const save=()=>{st.set('players',players);st.set('settings',S);st.set('scores',scores);st.set('used',used)};
+let R=null;
+const save=()=>{st.set('players',players);st.set('settings',S);st.set('used',used)};
 
 function customList(){return S.custom.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf(',');return i<0?{w:l,h:'',c:'Your words'}:{w:l.slice(0,i).trim(),h:l.slice(i+1).trim(),c:'Your words'}}).filter(x=>x.w)}
 function pool(){const out=[];S.cats.forEach(c=>{if(CATS[c])CATS[c].split(';').forEach(p=>{const[w,h]=p.split('|');out.push({w,h,c})})});if(S.cats.includes('Your words'))out.push(...customList());return out}
 const maxImps=()=>Math.max(1,players.length-1);
-function startOdds(){const n=players.length,k=Math.min(S.imps,maxImps()),m=S.odds/100,tot=m*k+(n-k);return tot?{i:m/tot,c:1/tot}:{i:0,c:0}}
-const pct=x=>Math.round(x*100)+'%';
 
 function show(id){['setup','reveal','play','result'].forEach(s=>$('#'+s).hidden=s!==id);scrollTo(0,0)}
 
-function renderScores(){
-  const names=players.length?players:Object.keys(scores);
-  const top=Math.max(0,...names.map(n=>scores[n]||0));
-  $('#scorebox').innerHTML='<h2>Points</h2>'+(names.length?'<ul class="sc">'+names.slice().sort((a,b)=>(scores[b]||0)-(scores[a]||0)).map(n=>`<li class="${top>0&&(scores[n]||0)===top?'lead':''}"><span class="n">${esc(n)}</span><button data-d="-1" data-n="${esc(n)}" aria-label="Take a point from ${esc(n)}">−</button><span class="p">${scores[n]||0}</span><button data-d="1" data-n="${esc(n)}" aria-label="Give a point to ${esc(n)}">+</button></li>`).join('')+'</ul><div class="mini"><button id="reset">'+(resetArm?'Tap again to reset':'Reset points')+'</button></div>':'<p class="note">Points show up here once you add players.</p>');
-}
 function renderSetup(){
   S.imps=Math.min(Math.max(1,S.imps),maxImps());
   $('#plist').innerHTML=players.map((p,i)=>`<li>${esc(p)}<button data-i="${i}" aria-label="Remove ${esc(p)}">×</button></li>`).join('')||'<li style="border-style:dashed;padding-right:14px;color:var(--mut)">No players yet</li>';
@@ -253,13 +218,11 @@ function renderSetup(){
   $('#impnote').textContent=players.length<3?'You need at least 3 players.':`${S.imps} of ${players.length} players will be imposters.`;
   const names=Object.keys(CATS).concat(customList().length?['Your words']:[]);
   $('#cats').innerHTML=names.map(c=>`<button class="chip" aria-pressed="${S.cats.includes(c)}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
-  $('#thint').checked=S.hint;$('#tcat').checked=S.cat;$('#odds').value=S.odds;
-  const o=startOdds();
-  $('#oddsnote').textContent=S.odds===0?'Imposters never start.':players.length>=3?`Each imposter has a ${pct(o.i)} chance to go first, everyone else ${pct(o.c)}. (Imposter odds set to ${S.odds}% of a normal player's.)`:`Imposter odds set to ${S.odds}% of a normal player's.`;
+  $('#thint').checked=S.hint;$('#tcat').checked=S.cat;
   const ok=players.length>=3&&pool().length>0;
   $('#start').disabled=!ok;
   $('#warn').textContent=players.length<3?'':pool().length?'':'Pick at least one category.';
-  renderScores();save();
+  save();
 }
 
 function newRound(){
@@ -270,9 +233,9 @@ function newRound(){
   used.push(pick.c+':'+pick.w);if(used.length>600)used=used.slice(-600);
   const k=Math.min(S.imps,maxImps());
   const imps=shuffle(players).slice(0,k);
-  const m=S.odds/100;let r=rnd()*(m*k+(players.length-k)),starter=players[0];
-  for(const pl of shuffle(players)){r-=imps.includes(pl)?m:1;if(r<0){starter=pl;break}}
-  R={word:pick.w,hint:pick.h,cat:pick.c,imps,starter,seen:[],res:Object.fromEntries(imps.map(i=>[i,{caught:false,guess:false}])),opt:{hint:S.hint,cat:S.cat}};
+  const n=players.length,a=1/(n+1),b=(1-k*a)/(n-k);let r=rnd(),starter=players[0];
+  for(const pl of shuffle(players)){r-=imps.includes(pl)?a:b;if(r<0){starter=pl;break}}
+  R={word:pick.w,hint:pick.h,cat:pick.c,imps,starter,seen:[],opt:{hint:S.hint,cat:S.cat}};
   save();renderReveal();show('reveal');return true;
 }
 function renderReveal(){
@@ -286,10 +249,10 @@ function openCard(p){
   ov.innerHTML=`<div class="card"><p class="lab">This one is for</p><div class="big">${esc(p)}</div><p class="sub">Everyone else, look away.</p></div><button class="go" id="peek">I'm ${esc(p)}. Show me</button><button id="notme" style="max-width:480px;width:100%;margin:10px auto 0">Not me, go back</button>`;
   ov.hidden=false;$('#peek').focus();
   $('#peek').onclick=()=>{
-    const imp=R.imps.includes(p),o=R.opt,cat=o.cat?`<p class="sub">Category<b>${esc(R.cat)}</b></p>`:'';
+    const imp=R.imps.includes(p),o=R.opt,cat=o.cat?`<p class="sub">Category<b class="c-cat">${esc(R.cat)}</b></p>`:'';
     const extra=R.imps.length>1?`<p class="sub">There are ${R.imps.length} imposters this round.</p>`:'';
-    const hint=o.hint?(R.hint?`<p class="sub">Your hint<b>${esc(R.hint)}</b></p>`:'<p class="sub">No hint for this word. Bluff it.</p>'):'<p class="sub">No hint. Listen close and blend in.</p>';
-    const body=`<p class="lab">${esc(p)}, your word is</p><div class="big">${imp?'Imposter':esc(R.word)}</div>${cat}${imp?hint:'<p class="sub">Don\'t make your clue too obvious.</p>'}${extra}`;
+    const hint=o.hint?(R.hint?`<p class="sub">Your hint<b class="c-hint">${esc(R.hint)}</b></p>`:'<p class="sub">No hint for this word. Bluff it.</p>'):'<p class="sub">No hint. Listen close and blend in.</p>';
+    const body=`<p class="lab">${esc(p)}, your word is</p><div class="big ${imp?'c-imp':'c-word'}">${imp?'Imposter':esc(R.word)}</div>${cat}${imp?hint:'<p class="sub">Don\'t make your clue too obvious.</p>'}${extra}`;
     ov.innerHTML=`<div class="card">${body}</div><button class="go" id="hide">Got it. Hide and pass</button>`;
     $('#hide').focus();
     $('#hide').onclick=()=>{if(!R.seen.includes(p))R.seen.push(p);ov.hidden=true;ov.innerHTML='';save();renderReveal()};
@@ -303,13 +266,7 @@ function renderPlay(){
 }
 function renderResult(){
   $('#rhero').innerHTML=`<p class="lab" style="margin:0">The word was</p><div class="big">${esc(R.word)}</div><p>${R.imps.length>1?'Imposters':'Imposter'}: <b>${R.imps.map(esc).join(', ')}</b></p>`;
-  $('#ilist').innerHTML=R.imps.map(i=>{const r=R.res[i];return `<div class="ires"><h3>${esc(i)}</h3><div class="seg"><button data-i="${esc(i)}" data-v="1" aria-pressed="${r.caught}">Voted out</button><button data-i="${esc(i)}" data-v="0" aria-pressed="${!r.caught}">Got away</button></div>${r.caught?`<label class="chk"><input type="checkbox" data-g="${esc(i)}" ${r.guess?'checked':''}> Guessed the word</label>`:''}</div>`}).join('');
   show('result');
-}
-function applyPoints(){
-  const crew=players.filter(p=>!R.imps.includes(p));let caught=0;
-  R.imps.forEach(i=>{const r=R.res[i];if(r.caught){caught++;if(r.guess)scores[i]=(scores[i]||0)+1}else scores[i]=(scores[i]||0)+2});
-  crew.forEach(c=>scores[c]=(scores[c]||0)+caught);save();
 }
 
 $('#addf').onsubmit=e=>{e.preventDefault();const v=$('#pname').value.trim().replace(/\s+/g,' ');if(!v)return;if(players.some(p=>p.toLowerCase()===v.toLowerCase())){$('#warn').textContent=`${v} is already in.`;return}players.push(v);$('#pname').value='';renderSetup();$('#pname').focus()};
@@ -323,17 +280,12 @@ $('#custom').value=S.custom;
 $('#custom').oninput=e=>{const had=customList().length;S.custom=e.target.value;if(!had&&customList().length&&!S.cats.includes('Your words'))S.cats.push('Your words');renderSetup()};
 $('#thint').onchange=e=>{S.hint=e.target.checked;save()};
 $('#tcat').onchange=e=>{S.cat=e.target.checked;save()};
-$('#odds').oninput=e=>{S.odds=+e.target.value;renderSetup()};
-$('#scorebox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='reset'){if(resetArm){scores={};resetArm=false}else{resetArm=true;setTimeout(()=>{resetArm=false;renderScores()},3000)}renderScores();save();return}const n=b.dataset.n;scores[n]=Math.max(0,(scores[n]||0)+ +b.dataset.d);renderScores();save()};
 $('#start').onclick=()=>newRound();
 $('#grid').onclick=e=>{const b=e.target.closest('button');if(b)openCard(b.dataset.p)};
 $('#toplay').onclick=renderPlay;
 $('#cancel').onclick=()=>{renderSetup();show('setup')};
 $('#toresult').onclick=renderResult;
-$('#ilist').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){R.res[b.dataset.i].caught=b.dataset.v==='1';if(!R.res[b.dataset.i].caught)R.res[b.dataset.i].guess=false;renderResult()}};
-$('#ilist').onchange=e=>{const g=e.target.dataset.g;if(g)R.res[g].guess=e.target.checked};
-$('#next').onclick=()=>{applyPoints();renderSetup();newRound()};
-$('#nopts').onclick=()=>{renderSetup();newRound()};
+$('#next').onclick=()=>{renderSetup();newRound()};
 $('#back').onclick=()=>{renderSetup();show('setup')};
 
 renderSetup();
