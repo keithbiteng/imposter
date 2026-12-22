@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imposter word game</title>
+<meta name="claude:search" content="A pass-the-phone imposter word game for a group of friends sharing one phone. Players add their names, pick how many imposters, choose word categories and whether the imposter gets a hint, then tap their own name to secretly see the word or learn they are the imposter. It picks a random starting player, tracks points across rounds, and works like party apps such as Spyfall or Undercover.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud party game, quick to read across a table
+   IDEA: a sealed secret card you flip privately, then pass on
+   PICTURE: the name grid and the reveal card are the picture
+   COLOUR and TYPE: alarm red field, ink, sharp yellow; Bungee titles, Rubik body
+   LAYOUT: one phone-width column, big tap targets, red band on top */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1f0,#141012);--card:light-dark(#fff,#221a1d);--ink:light-dark(#1a1214,#f5eeee);--mut:light-dark(#6c5f63,#ab9ea2);--line:light-dark(#e5d9d9,#3a2e32);--red:#e3342f;--red2:light-dark(#c4221d,#ff5a52);--yel:#ffcc33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:8px 14px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:18px;width:100%;min-height:56px}
+.go:disabled{opacity:.45;cursor:not-allowed}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px 48px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.panel h2{font-size:19px;margin-bottom:10px}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;padding:22px 16px 26px}
+.top .in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.top h1{font-size:clamp(32px,9vw,46px)}
+.top p{margin:4px 0 0;opacity:.9;font-size:15px}
+.top svg{flex:none;width:64px;height:64px}
+</style>
+<header class="top"><div class="in">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="20" ry="4" fill="#000" opacity=".2"/><path d="M12 56c0-14 9-24 20-24s20 10 20 24z" fill="#1a1214"/><circle cx="32" cy="24" r="16" fill="#1a1214"/><rect x="18" y="19" width="28" height="10" rx="5" fill="#ffcc33"/><circle cx="26" cy="24" r="2.6" fill="#1a1214"/><circle cx="38" cy="24" r="2.6" fill="#1a1214"/></svg>
+  <div><h1>Imposter</h1><p>One phone. One secret word. Someone's faking it.</p></div>
+</div></header>
+
+<main class="wrap">
+
+<style>
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.plist li{display:flex;align-items:center;gap:4px;background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:2px 4px 2px 14px;font-weight:500}
+.plist button{min-height:36px;min-width:36px;padding:0;border:0;background:none;font-size:20px;color:var(--mut)}
+.row{display:flex;gap:8px}
+.row input{flex:1;font-size:16px;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:0 12px}
+.step{display:flex;align-items:center;gap:14px}
+.step button{width:52px;font-size:24px;font-weight:700}
+.step output{font-family:Bungee,sans-serif;font-size:34px;min-width:44px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mini{display:flex;gap:8px;margin:10px 0 0}
+.mini button{font-size:14px;min-height:36px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.sw:first-of-type{border-top:0;padding-top:0}
+.sw b{display:block;font-weight:500}.sw small{color:var(--mut);font-size:14px}
+.sw input{appearance:none;flex:none;width:54px;height:32px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+.sw input::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0004}
+.sw input:checked{background:var(--red)}.sw input:checked::after{transform:translateX(22px)}
+input[type=range]{width:100%;accent-color:var(--red);min-height:36px}
+textarea{width:100%;min-height:90px;border-radius:12px;border:2px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
+details summary{cursor:pointer;font-weight:500;min-height:36px;display:flex;align-items:center}
+.warn{color:var(--red2);font-weight:500;min-height:24px;margin:10px 0 0;font-size:15px}
+</style>
+<section id="setup">
+  <div class="panel">
+    <h2>Players</h2>
+    <ul class="plist" id="plist"></ul>
+    <form class="row" id="addf"><input id="pname" placeholder="Add a name" maxlength="18" autocomplete="off" aria-label="Player name"><button type="submit">Add</button></form>
+  </div>
+  <div class="panel">
+    <h2>Imposters</h2>
+    <div class="step"><button id="impm" aria-label="Fewer imposters">−</button><output id="impn">1</output><button id="impp" aria-label="More imposters">+</button></div>
+    <p class="note" id="impnote"></p>
+  </div>
+  <div class="panel">
+    <h2>Categories</h2>
+    <div class="chips" id="cats"></div>
+    <div class="mini"><button id="call">Select all</button><button id="cnone">Clear</button></div>
+    <details style="margin-top:12px"><summary>Add your own words</summary>
+      <p class="note">One per line: word, hint. They show up as a "Your words" category.</p>
+      <textarea id="custom" placeholder="Abuela's kitchen, tortillas&#10;Spring break 2026, beach"></textarea>
+    </details>
+  </div>
+  <div class="panel">
+    <h2>Rules</h2>
+    <label class="sw"><span><b>Hint for the imposter</b><small>Imposter sees a related word instead of nothing</small></span><input type="checkbox" id="thint"></label>
+    <label class="sw"><span><b>Show the category</b><small>Everyone, imposter included, sees the category</small></span><input type="checkbox" id="tcat"></label>
+    <div style="border-top:1px solid var(--line);padding-top:12px">
+      <b style="font-weight:500">Chance an imposter starts</b>
+      <input type="range" id="odds" min="0" max="100" step="5" aria-label="Imposter start chance compared to other players">
+      <p class="note" id="oddsnote"></p>
+    </div>
+  </div>
+  <div class="panel" id="scorebox"></div>
+  <p class="warn" id="warn"></p>
+  <button class="go" id="start" style="margin-top:6px">Start round</button>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:14px}
+.grid button{min-height:78px;font-size:19px;font-weight:700;border-width:3px;position:relative}
+.grid button.seen{opacity:.5;font-weight:500}
+.grid button.seen::after{content:"seen";position:absolute;right:10px;bottom:6px;font-size:12px;font-weight:500}
+.ov{position:fixed;inset:0;background:var(--bg);z-index:5;display:flex;flex-direction:column;justify-content:center;padding:24px max(5vw,16px)}
+.ov .card{max-width:480px;width:100%;margin:0 auto;text-align:center;border-radius:22px;padding:30px 20px;border:3px solid var(--line);background:var(--card);animation:pop .25s ease-out}
+.card .lab{font-size:15px;text-transform:none;opacity:.8;margin:0 0 6px}
+.card .big{font-size:clamp(34px,11vw,54px);overflow-wrap:anywhere}
+.card .sub{margin:16px 0 0;font-size:18px}
+.card .sub b{font-family:Bungee,sans-serif;font-weight:400;font-size:24px;display:block;margin-top:4px}
+.ov .go{max-width:480px;margin:18px auto 0}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+</style>
+<section id="reveal" hidden>
+  <div class="panel">
+    <h2>Pass the phone</h2>
+    <p class="note" style="margin:0">Tap your own name, look in private, then hide it and hand the phone on.</p>
+    <div class="grid" id="grid"></div>
+  </div>
+  <p class="warn" id="left"></p>
+  <button class="go" id="toplay" disabled>Everyone's looked. Start talking</button>
+  <button id="cancel" style="width:100%;margin-top:10px">Back to setup</button>
+</section>
+<div class="ov" id="ov" hidden></div>
+
+<style>
+.hero{text-align:center;padding:26px 18px}
+.hero .big{font-size:clamp(38px,12vw,60px);color:var(--red2);overflow-wrap:anywhere}
+.hero p{margin:8px 0 0}
+.facts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.facts span{background:var(--bg);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-size:15px}
+.steps{margin:0;padding-left:20px}.steps li{margin:6px 0}
+</style>
+<section id="play" hidden>
+  <div class="panel hero" id="hero"></div>
+  <div class="panel">
+    <h2>How the round goes</h2>
+    <ol class="steps">
+      <li>Go around the circle. Each person says one word about the secret word.</li>
+      <li>Too obvious and the imposter catches on. Too vague and you look guilty.</li>
+      <li>Do one or two circles, talk it over, then point at who you think it is on three.</li>
+      <li>If an imposter gets voted out, they get one guess at the word.</li>
+    </ol>
+  </div>
+  <button class="go" id="toresult" style="margin-top:16px">Reveal the imposter</button>
+</section>
+
+<style>
+.ires{border-top:1px solid var(--line);padding:14px 0}.ires:first-of-type{border-top:0;padding-top:4px}
+.ires h3{margin:0 0 8px;font-size:20px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chk{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--red)}
+.btns{display:grid;gap:10px;margin-top:16px}
+</style>
+<section id="result" hidden>
+  <div class="panel hero" id="rhero"></div>
+  <div class="panel">
+    <h2>How did it go?</h2>
+    <div id="ilist"></div>
+    <p class="note">Imposter who gets away: +2. Caught but guesses the word: +1. Everyone else: +1 for each imposter caught.</p>
+  </div>
+  <div class="btns">
+    <button class="go" id="next">Add points and play again</button>
+    <button id="nopts">Play again, no points</button>
+    <button id="back">Back to setup</button>
+  </div>
+</section>
+
+<style>
+.sc{list-style:none;margin:0;padding:0}
+.sc li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.sc li:first-child{border-top:0}
+.sc .n{flex:1;font-weight:500;overflow-wrap:anywhere}
+.sc .p{font-family:Bungee,sans-serif;font-size:22px;min-width:44px;text-align:right}
+.sc button{width:44px;padding:0;font-size:20px}
+.sc li.lead .n::after{content:" leading";color:var(--red2);font-size:13px;font-weight:700}
+</style>
+
+</main>
+
+<script>
+{
+const CATS={
+"Food":"Pizza|Slice;Sushi|Rice;Tacos|Shell;Pancakes|Syrup;Hamburger|Grill;Ice cream|Cone;Spaghetti|Fork;Popcorn|Movies;Donut|Glaze;Fried chicken|Crispy;Salad|Leaves;Hot dog|Ballpark;Ramen|Broth;Cheesecake|Creamy;Waffles|Grid;French fries|Salty;Pho|Bowl;Lasagna|Layers;Croissant|Flaky;Smoothie|Blender;Mac and cheese|Orange;Popsicle|Stick;Burrito|Wrap;Nachos|Melted;Steak|Medium rare;Cupcake|Frosting;Bacon|Sizzle;Pretzel|Twisted;Grilled cheese|Gooey;Fried rice|Wok;Chicken nuggets|Dip;Chocolate chip cookie|Milk;Peanut butter|Jelly;Cereal|Box;Watermelon|Seeds;Banana|Peel;Strawberry|Red;Pineapple|Spiky;Avocado|Toast;Eggs|Scrambled;Corn dog|Fair;Apple pie|Oven;Brownies|Fudgy;Cotton candy|Fluffy;Coffee|Caffeine;Lemonade|Sour;Hot chocolate|Marshmallows;Soda|Fizz;Milkshake|Straw;Sandwich|Lunch",
+"Animals":"Elephant|Trunk;Penguin|Tuxedo;Giraffe|Tall;Kangaroo|Pouch;Octopus|Ink;Owl|Night;Shark|Fin;Panda|Bamboo;Flamingo|Pink;Snake|Slither;Camel|Desert;Dolphin|Smart;Bat|Cave;Turtle|Shell;Zebra|Stripes;Peacock|Feathers;Sloth|Slow;Bee|Hive;Lion|Pride;Chameleon|Blend;Armadillo|Armor;Parrot|Repeat;Dog|Fetch;Cat|Whiskers;Horse|Saddle;Cow|Milk;Pig|Mud;Chicken|Eggs;Rabbit|Hop;Monkey|Banana;Gorilla|Chest;Tiger|Orange;Bear|Hibernate;Wolf|Howl;Fox|Sly;Deer|Antlers;Frog|Lily pad;Spider|Web;Butterfly|Cocoon;Eagle|Soar;Whale|Huge;Crocodile|Swamp;Hippo|River;Rhino|Horn;Koala|Eucalyptus;Squirrel|Acorn;Raccoon|Trash;Skunk|Smell;Polar bear|Arctic;Goat|Climb",
+"Places":"Beach|Sand;Airport|Gate;Hospital|Waiting;Library|Quiet;Casino|Chips;Zoo|Cages;Gym|Sweat;Church|Pews;Movie theater|Dark;Grocery store|Cart;Hotel|Lobby;Bowling alley|Shoes;Museum|Exhibit;Amusement park|Lines;Laundromat|Quarters;Dentist office|Chair;Campsite|Tent;Car wash|Bubbles;Stadium|Crowd;Prison|Bars;Water park|Slides;Flea market|Bargain;Mall|Shopping;Park|Benches;Restaurant|Menu;Bank|Vault;Post office|Stamps;Gas station|Pump;Farm|Barn;Castle|Moat;Space station|Zero gravity;Jungle|Vines;Ski resort|Slopes;Nail salon|Polish;Barbershop|Haircut;Fire station|Pole;Police station|Lineup;Bakery|Fresh;Concert|Stage;Train station|Platform;Pharmacy|Prescription;Parking lot|Spaces;Courthouse|Judge;Pet store|Puppies;Golf course|Holes;Aquarium|Tank;Swimming pool|Chlorine;Coffee shop|Latte;Arcade|Tokens;Rooftop|View",
+"Jobs":"Doctor|Clipboard;Firefighter|Ladder;Teacher|Grades;Chef|Apron;Pilot|Cockpit;Barber|Clippers;Lawyer|Court;Mechanic|Wrench;Plumber|Pipes;Nurse|Shift;Astronaut|Orbit;Lifeguard|Whistle;Cashier|Register;Mail carrier|Route;DJ|Turntable;Dentist|Floss;Real estate agent|Listing;Police officer|Badge;Farmer|Harvest;Photographer|Lens;Electrician|Wires;Influencer|Followers;Veterinarian|Pets;Judge|Gavel;Construction worker|Hard hat;Scientist|Lab;Artist|Paint;Actor|Script;Singer|Voice;Waiter|Tips;Banker|Money;Baker|Dough;Janitor|Mop;Librarian|Books;Bus driver|Stops;Truck driver|Highway;Soldier|Uniform;Tour guide|Group;Hairstylist|Salon;Coach|Team;Pharmacist|Pills;Mayor|City;Security guard|Night shift;Flight attendant|Cart;Carpenter|Wood;Magician|Tricks;Zookeeper|Feeding;Pizza delivery|Doorbell;News anchor|Desk;Weatherman|Forecast",
+"Sports and games":"Soccer|Goal;Basketball|Hoop;Baseball|Diamond;Football|Helmet;Tennis|Racket;Golf|Club;Boxing|Gloves;Swimming|Lanes;Volleyball|Net;Bowling|Pins;Skateboarding|Ramp;Surfing|Waves;Chess|Checkmate;Poker|Bluff;Hide and seek|Counting;Monopoly|Property;Uno|Draw four;Karaoke|Microphone;Darts|Bullseye;Pickleball|Paddle;Lotería|Cards;Dominoes|Tiles;Hockey|Puck;Wrestling|Ring;Track|Sprint;Gymnastics|Flip;Cheerleading|Pom-poms;Softball|Underhand;Ping pong|Table;Badminton|Birdie;Skiing|Poles;Snowboarding|Snow;Ice skating|Rink;Rock paper scissors|Shoot;Tag|You're it;Musical chairs|Circle;Jenga|Tower;Twister|Spinner;Charades|Acting;Pictionary|Drawing;Scrabble|Points;Connect Four|Rows;Battleship|Sunk;Checkers|King me;Tic-tac-toe|Three;Marathon|Miles;Horse racing|Jockey;Kickball|Recess;Dodgeball|Throw;Bingo|Call",
+"Around the house":"Toothbrush|Morning;Couch|Cushions;Microwave|Beep;Mirror|Reflection;Pillow|Soft;Refrigerator|Cold;Washing machine|Spin;Vacuum|Carpet;Toaster|Pop;Lamp|Shade;Remote control|Buttons;Ceiling fan|Blades;Shower|Steam;Alarm clock|Snooze;Blender|Loud;Umbrella|Rain;Candle|Wick;Trash can|Lid;Iron|Wrinkles;Doorbell|Ring;Bunk bed|Ladder;Air fryer|Basket;Bed|Sheets;Dishwasher|Dishes;Oven|Hot;Sink|Faucet;Toilet|Flush;Bathtub|Soak;Television|Channels;Rug|Floor;Curtains|Window;Bookshelf|Dusty;Closet|Hangers;Coffee maker|Brew;Smoke detector|Ceiling;Light switch|Flip;Fridge magnet|Stick;Garage|Car;Doormat|Welcome;Broom|Sweep;Mop|Wet;Hamper|Dirty;Kitchen table|Dinner;Stairs|Steps;Window|Glass;Fireplace|Logs;Houseplant|Sunlight;Thermostat|Temperature;Junk drawer|Random;Tissue box|Sneeze",
+"Nature and weather":"Volcano|Lava;Rainbow|Colors;Tornado|Spinning;Waterfall|Mist;Desert|Dry;Glacier|Ice;Thunderstorm|Loud;Cactus|Spines;Moon|Phases;Island|Surrounded;Cave|Echo;Snowflake|Unique;Sunflower|Tall;Earthquake|Shaking;Hurricane|Eye;Coral reef|Colorful;Mushroom|Damp;Palm tree|Coconut;Lightning|Flash;Fog|Blurry;Sunset|Orange;River|Current;Ocean|Salty;Mountain|Peak;Forest|Trees;Lake|Calm;Sun|Bright;Stars|Twinkle;Clouds|Sky;Rain|Puddles;Snow|Shovel;Wind|Breeze;Hail|Dents;Flood|Water;Wildfire|Smoke;Avalanche|Rumble;Rose|Thorns;Tree|Roots;Grass|Lawn;Leaves|Fall;Pine cone|Prickly;Rock|Hard;Swamp|Muddy;Northern lights|Glow;Eclipse|Shadow;Comet|Streak;Tide|Pull;Iceberg|Titanic;Heat wave|Sweating;Pond|Ducks",
+"Holidays and events":"Christmas|Tree;Halloween|Costume;Thanksgiving|Turkey;Birthday|Candles;New Year's Eve|Countdown;Valentine's Day|Hearts;Easter|Basket;Fourth of July|Fireworks;Día de los Muertos|Altar;Quinceañera|Dress;Graduation|Cap;Baby shower|Gifts;Super Bowl|Commercials;Prom|Corsage;Las Posadas|Procession;Mardi Gras|Beads;Wedding|Rings;Family reunion|Cousins;Garage sale|Bargain;Sleepover|Sleeping bag;Hanukkah|Menorah;St. Patrick's Day|Green;Mother's Day|Flowers;Father's Day|Tie;Cinco de Mayo|May;Labor Day|Long weekend;Memorial Day|Flags;Earth Day|Recycle;April Fools' Day|Pranks;Black Friday|Sales;Christmas Eve|Night before;Bachelor party|Groom;Bridal shower|Bride;Gender reveal|Pink or blue;Housewarming|New home;Retirement party|Last day;Anniversary|Years;Baptism|Godparents;First communion|White;Rodeo|Bulls;County fair|Rides;Parade|Floats;Talent show|Stage;Surprise party|Hiding;Game night|Snacks;Tailgate|Parking lot;Lunar New Year|Red envelopes;Ramadan|Fasting;Field day|Races;Road trip|Playlist",
+"Getting around":"Airplane|Wings;Bicycle|Pedals;Submarine|Deep;Helicopter|Rotor;Train|Tracks;Skateboard|Wheels;Motorcycle|Helmet;Hot air balloon|Basket;Cruise ship|Buffet;Taxi|Meter;School bus|Yellow;Canoe|Paddle;Rocket|Launch;Ambulance|Siren;Scooter|Kick;Tractor|Field;Limousine|Long;Golf cart|Slow;Ferry|Crossing;Monster truck|Crush;Car|Steering wheel;Bus|Fare;Pickup truck|Bed;Subway|Underground;Sailboat|Wind;Speedboat|Wake;Kayak|Splash;Jet ski|Lake;Horse and buggy|Old-timey;Roller skates|Disco;Unicycle|Balance;Tandem bike|Two seats;Fire truck|Hose;Police car|Lights;Ice cream truck|Music;Garbage truck|Smelly;Tow truck|Hook;RV|Road trip;Cable car|Hill;Ski lift|Mountain;Elevator|Floors;Escalator|Mall;Zipline|Harness;Space shuttle|Astronaut;Yacht|Rich;Gondola|Venice;Tank|Army;Jet|Fast;Snowmobile|Snow;Stroller|Baby",
+"Clothes and stuff you wear":"Sneakers|Laces;Sombrero|Shade;Hoodie|Pocket;Tuxedo|Formal;Pajamas|Bedtime;Swimsuit|Pool;Bow tie|Knot;Sunglasses|Glare;Scarf|Wrapped;Cowboy boots|Spurs;Raincoat|Hood;Backpack|Straps;Wedding dress|Veil;Crown|Royal;Flip flops|Summer;Mittens|Warm;Belt|Buckle;Necklace|Chain;Uniform|Matching;Baseball cap|Brim;Jeans|Denim;T-shirt|Cotton;Socks|Pair;High heels|Ouch;Suit|Jacket;Dress|Twirl;Skirt|Pleats;Shorts|Knees;Jacket|Zipper;Sweater|Itchy;Beanie|Winter;Gloves|Fingers;Earrings|Pierced;Watch|Time;Ring|Proposal;Overalls|Bib;Leggings|Stretchy;Sandals|Toes;Slippers|Fuzzy;Bathrobe|Spa;Cowboy hat|Ranch;Tank top|Sleeveless;Jersey|Number;Bandana|Tied;Hair tie|Ponytail;Headband|Forehead;Vest|Buttons;Polo shirt|Collar;Rain boots|Rubber;Lab coat|White",
+"Hobbies":"Painting|Canvas;Fishing|Bait;Gardening|Soil;Knitting|Yarn;Baking|Oven;Camping|Fire;Photography|Shutter;Yoga|Mat;Video games|Controller;Reading|Pages;Dancing|Rhythm;Hiking|Trail;Scrapbooking|Glue;Rock climbing|Grip;Thrifting|Racks;Bird watching|Binoculars;Puzzles|Pieces;Podcasting|Episode;Pottery|Clay;Journaling|Pen;Crocheting|Hook;Coloring|Lines;Cooking|Recipe;Jogging|Pace;Cycling|Spandex;Coin collecting|Rare;Sewing|Needle;Singing|Shower;Playing guitar|Strings;Piano|Keys;Drawing|Sketchbook;Writing|Story;Watching movies|Couch;Working out|Reps;Board games|Dice;Sudoku|Nine;Crossword|Clues;Volunteering|Helping;Woodworking|Saw;Calligraphy|Fancy letters;Origami|Paper;Skydiving|Parachute;Scuba diving|Oxygen;Horseback riding|Saddle;DIY projects|Pinterest;Makeup|Brushes;Candle making|Wax;Embroidery|Thread;Video editing|Clips;Fantasy football|Draft",
+"School":"Homework|Due;Cafeteria|Tray;Principal|Office;Field trip|Bus;Recess|Swings;Report card|Grades;Locker|Combination;Pop quiz|Surprise;Science fair|Poster;Spelling bee|Letters;Detention|After;Calculator|Numbers;Yearbook|Signatures;Fire drill|Alarm;Chalkboard|Dust;Substitute teacher|Temporary;Gym class|Whistle;Hall pass|Permission;Spring break|Vacation;Group project|Partners;Lunchbox|Sandwich;Textbook|Heavy;Pencil|Eraser;Eraser|Mistake;Notebook|Lined;Ruler|Inches;Glue stick|Sticky;Scissors|Cut;Crayons|Kindergarten;Stapler|Click;Highlighter|Neon;School bell|Dismissal;Bus stop|Corner;Homecoming|Mum;Valedictorian|Speech;Class clown|Jokes;Teacher's pet|Favorite;Final exam|Studying;Essay|Paragraphs;Math class|Equations;History class|Dates;Art class|Mess;Band|Instruments;Choir|Harmony;Student council|Election;Pep rally|Spirit;Nurse's office|Ice pack;Summer school|Failed;Morning announcements|Intercom;Lab experiment|Beaker",
+"Tech and phones":"Smartphone|Screen;Wi-Fi|Signal;Headphones|Ears;Laptop|Keyboard;Selfie|Front camera;Password|Secret;Emoji|Face;Robot|Metal;Charger|Cable;Drone|Hover;Group chat|Notifications;Video call|Muted;Streaming|Buffering;Printer|Jam;Smartwatch|Wrist;GPS|Directions;Virtual reality|Goggles;Bluetooth speaker|Pairing;Spam|Inbox;Battery|Percent;Hashtag|Trending;Screenshot|Capture;Computer mouse|Scroll;Tablet|Touchscreen;Game console|Gaming;Social media|Likes;Text message|Typing;Voicemail|Missed call;Ringtone|Song;Airplane mode|Offline;Cloud storage|Backup;Software update|Restart;Computer virus|Infected;Hacker|Breach;Website|Link;App store|Download;Online shopping|Package;Search engine|Results;Meme|Funny;Livestream|Live;Autocorrect|Typo;Face ID|Unlock;QR code|Scan;Smart TV|Apps;Webcam|Camera;USB stick|Port;Power bank|Portable;Algorithm|For you page;Viral video|Shares;Dark mode|Night",
+"Fantasy and legends":"Dragon|Fire;Wizard|Wand;Mermaid|Tail;Vampire|Fangs;Ghost|Haunted;Unicorn|Horn;Zombie|Brains;Alien|Spaceship;Superhero|Cape;Pirate|Treasure;Ninja|Stealth;Witch|Broom;Genie|Wishes;Fairy|Wings;Werewolf|Full moon;Time machine|Past;Invisibility cloak|Unseen;Magic carpet|Flying;Haunted house|Creaky;Treasure map|X;La Llorona|Crying;Chupacabra|Goats;Troll|Bridge;Giant|Beanstalk;Elf|Pointy ears;Dwarf|Pickaxe;Goblin|Gold;Phoenix|Ashes;Centaur|Bow;Cyclops|One eye;Medusa|Stone;Mummy|Bandages;Skeleton|Bones;Knight|Sword;Princess|Tiara;Crystal ball|Future;Potion|Bubbling;Spell book|Chant;Bigfoot|Footprints;Loch Ness Monster|Lake;Yeti|Mountains;Kraken|Tentacles;Leprechaun|Rainbow;Tooth fairy|Pillow;Santa Claus|Chimney;Easter Bunny|Hidden;Gargoyle|Statue;Pegasus|Clouds;Ogre|Swamp;Portal|Doorway",
+"Superpowers":"Flying|Sky;Invisibility|Unseen;Super strength|Lifting;Super speed|Blur;Teleportation|Instant;Mind reading|Thoughts;Time travel|Past;Freezing time|Pause;Shapeshifting|Disguise;X-ray vision|See through;Telekinesis|Floating objects;Healing|Wounds;Fire powers|Flames;Ice powers|Frozen;Shrinking|Tiny;Growing giant|Huge;Breathing underwater|Gills;Talking to animals|Pets;Super stretchy|Rubber;Laser eyes|Beams;Immortality|Forever;Cloning|Copies;Weather control|Storms;Night vision|Dark;Super hearing|Whispers;Walking through walls|Ghostly;Mind control|Puppet;Seeing the future|Prophecy;Electricity powers|Sparks;Wall crawling|Climbing;Force field|Shield;Super jump|Bounce;Regeneration|Grow back;Invincibility|Unhurt;Photographic memory|Remember;Speaking every language|Translate;Super luck|Lucky;Earth powers|Rocks;Water powers|Splash;Wind powers|Gusts;Plant powers|Vines;Sonic scream|Loud;Shadow powers|Darkness;Copying powers|Mimic;Magnetism|Metal;Light powers|Glow;Super smell|Nose;Dream walking|Sleep;Portal making|Gateway;Infinite money|Rich",
+"Anime":"Naruto|Ninja;One Piece|Pirates;Dragon Ball|Wishes;Pokémon|Catch;Attack on Titan|Walls;Demon Slayer|Swords;My Hero Academia|Quirks;Death Note|Notebook;Sailor Moon|Magical girls;Jujutsu Kaisen|Curses;Spirited Away|Bathhouse;My Neighbor Totoro|Forest spirit;Fullmetal Alchemist|Brothers;Hunter x Hunter|Exam;Bleach|Spirits;Chainsaw Man|Devils;Spy x Family|Fake family;One Punch Man|Bald;Haikyu!!|Volleyball;Howl's Moving Castle|Walking house",
+"US states":"Alabama|Crimson;Alaska|Glaciers;Arizona|Canyon;Arkansas|Ozarks;California|Hollywood;Colorado|Rockies;Connecticut|New England;Delaware|Tiny;Florida|Theme parks;Georgia|Peaches;Hawaii|Islands;Idaho|Potatoes;Illinois|Deep dish;Indiana|Race cars;Iowa|Corn fields;Kansas|Tornadoes;Kentucky|Derby;Louisiana|Jazz;Maine|Lobster;Maryland|Crabs;Massachusetts|Tea party;Michigan|Great Lakes;Minnesota|Ice fishing;Mississippi|River;Missouri|Arch;Montana|Big sky;Nebraska|Plains;Nevada|Casinos;New Hampshire|Granite;New Jersey|Shore;New Mexico|Green chile;New York|Big Apple;North Carolina|First flight;North Dakota|Remote;Ohio|Buckeyes;Oklahoma|Panhandle;Oregon|Rainy;Pennsylvania|Cheesesteak;Rhode Island|Smallest;South Carolina|Beach towns;South Dakota|Presidents;Tennessee|Country music;Texas|Big;Utah|Red rocks;Vermont|Maple;Virginia|Colonial;Washington|Evergreen;West Virginia|Coal;Wisconsin|Cheese;Wyoming|Cowboys",
+"Capital cities":"London|Tea;Tokyo|Neon;Paris|Romance;Rome|Ancient;Madrid|Flamenco;Berlin|Wall;Mexico City|Huge;Ottawa|Maple leaf;Washington, D.C.|Monuments;Beijing|Forbidden;Seoul|K-pop;Moscow|Red Square;Cairo|Pyramids;Athens|Columns;Lisbon|Trams;Dublin|Pints;Amsterdam|Canals;Brussels|Waffles;Vienna|Opera;Prague|Bridges;Budapest|Danube;Warsaw|Pierogi;Stockholm|Meatballs;Oslo|Fjords;Copenhagen|Mermaid statue;Helsinki|Saunas;Bern|Chocolate;Buenos Aires|Tango;Lima|Ceviche;Bogotá|Coffee;Santiago|Andes;Havana|Classic cars;Canberra|Kangaroos;Wellington|Windy;New Delhi|Spices;Bangkok|Street food;Manila|Jeepneys;Jakarta|Volcanoes;Hanoi|Motorbikes;Kuala Lumpur|Twin towers;Singapore|Clean;Nairobi|Safari;Abu Dhabi|Skyscrapers;Riyadh|Desert;Kyiv|Golden domes;Brasília|Planned city;Edinburgh|Castle;Reykjavik|Northern lights;Tehran|Persian rugs;Panama City|Canal"
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k,d){try{const v=localStorage.getItem('imp.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('imp.'+k,JSON.stringify(v))}catch(e){}}};
+const rnd=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]/4294967296}catch(e){return Math.random()}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let players=st.get('players',[]);
+let S=Object.assign({imps:1,hint:true,cat:true,odds:50,cats:Object.keys(CATS),custom:''},st.get('settings',{}));
+if(S.v!==2){S.cats=[...new Set(S.cats.concat(['Superpowers','Anime','US states','Capital cities']))];S.v=2;delete S.free}
+S.cats=S.cats.filter(c=>CATS[c]||c==='Your words');
+let scores=st.get('scores',{});
+let used=st.get('used',[]);
+let R=null, resetArm=false;
+const save=()=>{st.set('players',players);st.set('settings',S);st.set('scores',scores);st.set('used',used)};
+
+function customList(){return S.custom.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const i=l.indexOf(',');return i<0?{w:l,h:'',c:'Your words'}:{w:l.slice(0,i).trim(),h:l.slice(i+1).trim(),c:'Your words'}}).filter(x=>x.w)}
+function pool(){const out=[];S.cats.forEach(c=>{if(CATS[c])CATS[c].split(';').forEach(p=>{const[w,h]=p.split('|');out.push({w,h,c})})});if(S.cats.includes('Your words'))out.push(...customList());return out}
+const maxImps=()=>Math.max(1,players.length-1);
+function startOdds(){const n=players.length,k=Math.min(S.imps,maxImps()),m=S.odds/100,tot=m*k+(n-k);return tot?{i:m/tot,c:1/tot}:{i:0,c:0}}
+const pct=x=>Math.round(x*100)+'%';
+
+function show(id){['setup','reveal','play','result'].forEach(s=>$('#'+s).hidden=s!==id);scrollTo(0,0)}
+
+function renderScores(){
+  const names=players.length?players:Object.keys(scores);
+  const top=Math.max(0,...names.map(n=>scores[n]||0));
+  $('#scorebox').innerHTML='<h2>Points</h2>'+(names.length?'<ul class="sc">'+names.slice().sort((a,b)=>(scores[b]||0)-(scores[a]||0)).map(n=>`<li class="${top>0&&(scores[n]||0)===top?'lead':''}"><span class="n">${esc(n)}</span><button data-d="-1" data-n="${esc(n)}" aria-label="Take a point from ${esc(n)}">−</button><span class="p">${scores[n]||0}</span><button data-d="1" data-n="${esc(n)}" aria-label="Give a point to ${esc(n)}">+</button></li>`).join('')+'</ul><div class="mini"><button id="reset">'+(resetArm?'Tap again to reset':'Reset points')+'</button></div>':'<p class="note">Points show up here once you add players.</p>');
+}
+function renderSetup(){
+  S.imps=Math.min(Math.max(1,S.imps),maxImps());
+  $('#plist').innerHTML=players.map((p,i)=>`<li>${esc(p)}<button data-i="${i}" aria-label="Remove ${esc(p)}">×</button></li>`).join('')||'<li style="border-style:dashed;padding-right:14px;color:var(--mut)">No players yet</li>';
+  $('#impn').textContent=S.imps;
+  $('#impnote').textContent=players.length<3?'You need at least 3 players.':`${S.imps} of ${players.length} players will be imposters.`;
+  const names=Object.keys(CATS).concat(customList().length?['Your words']:[]);
+  $('#cats').innerHTML=names.map(c=>`<button class="chip" aria-pressed="${S.cats.includes(c)}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  $('#thint').checked=S.hint;$('#tcat').checked=S.cat;$('#odds').value=S.odds;
+  const o=startOdds();
+  $('#oddsnote').textContent=S.odds===0?'Imposters never start.':players.length>=3?`Each imposter has a ${pct(o.i)} chance to go first, everyone else ${pct(o.c)}. (Imposter odds set to ${S.odds}% of a normal player's.)`:`Imposter odds set to ${S.odds}% of a normal player's.`;
+  const ok=players.length>=3&&pool().length>0;
+  $('#start').disabled=!ok;
+  $('#warn').textContent=players.length<3?'':pool().length?'':'Pick at least one category.';
+  renderScores();save();
+}
+
+function newRound(){
+  const p=pool();if(!p.length||players.length<3)return false;
+  let avail=p.filter(x=>!used.includes(x.c+':'+x.w));
+  if(!avail.length){used=used.filter(u=>!p.some(x=>x.c+':'+x.w===u));avail=p}
+  const pick=avail[Math.floor(rnd()*avail.length)];
+  used.push(pick.c+':'+pick.w);if(used.length>600)used=used.slice(-600);
+  const k=Math.min(S.imps,maxImps());
+  const imps=shuffle(players).slice(0,k);
+  const m=S.odds/100;let r=rnd()*(m*k+(players.length-k)),starter=players[0];
+  for(const pl of shuffle(players)){r-=imps.includes(pl)?m:1;if(r<0){starter=pl;break}}
+  R={word:pick.w,hint:pick.h,cat:pick.c,imps,starter,seen:[],res:Object.fromEntries(imps.map(i=>[i,{caught:false,guess:false}])),opt:{hint:S.hint,cat:S.cat}};
+  save();renderReveal();show('reveal');return true;
+}
+function renderReveal(){
+  $('#grid').innerHTML=players.map(p=>`<button class="${R.seen.includes(p)?'seen':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+  const left=players.length-R.seen.length;
+  $('#left').textContent=left?`${left} still need to look.`:'';
+  $('#toplay').disabled=left>0;
+}
+function openCard(p){
+  const ov=$('#ov');
+  ov.innerHTML=`<div class="card"><p class="lab">This one is for</p><div class="big">${esc(p)}</div><p class="sub">Everyone else, look away.</p></div><button class="go" id="peek">I'm ${esc(p)}. Show me</button><button id="notme" style="max-width:480px;width:100%;margin:10px auto 0">Not me, go back</button>`;
+  ov.hidden=false;$('#peek').focus();
+  $('#peek').onclick=()=>{
+    const imp=R.imps.includes(p),o=R.opt,cat=o.cat?`<p class="sub">Category<b>${esc(R.cat)}</b></p>`:'';
+    const extra=R.imps.length>1?`<p class="sub">There are ${R.imps.length} imposters this round.</p>`:'';
+    const hint=o.hint?(R.hint?`<p class="sub">Your hint<b>${esc(R.hint)}</b></p>`:'<p class="sub">No hint for this word. Bluff it.</p>'):'<p class="sub">No hint. Listen close and blend in.</p>';
+    const body=`<p class="lab">${esc(p)}, your word is</p><div class="big">${imp?'Imposter':esc(R.word)}</div>${cat}${imp?hint:'<p class="sub">Don\'t make your clue too obvious.</p>'}${extra}`;
+    ov.innerHTML=`<div class="card">${body}</div><button class="go" id="hide">Got it. Hide and pass</button>`;
+    $('#hide').focus();
+    $('#hide').onclick=()=>{if(!R.seen.includes(p))R.seen.push(p);ov.hidden=true;ov.innerHTML='';save();renderReveal()};
+  };
+  $('#notme').onclick=()=>{ov.hidden=true;ov.innerHTML=''};
+}
+function renderPlay(){
+  const o=R.opt;
+  $('#hero').innerHTML=`<p class="lab" style="margin:0">Starting player</p><div class="big">${esc(R.starter)}</div><p>Go clockwise from ${esc(R.starter)}.</p><div class="facts">${o.cat?`<span>Category: ${esc(R.cat)}</span>`:''}<span>${R.imps.length} imposter${R.imps.length>1?'s':''}</span><span>Hints ${o.hint?'on':'off'}</span></div>`;
+  show('play');
+}
+function renderResult(){
+  $('#rhero').innerHTML=`<p class="lab" style="margin:0">The word was</p><div class="big">${esc(R.word)}</div><p>${R.imps.length>1?'Imposters':'Imposter'}: <b>${R.imps.map(esc).join(', ')}</b></p>`;
+  $('#ilist').innerHTML=R.imps.map(i=>{const r=R.res[i];return `<div class="ires"><h3>${esc(i)}</h3><div class="seg"><button data-i="${esc(i)}" data-v="1" aria-pressed="${r.caught}">Voted out</button><button data-i="${esc(i)}" data-v="0" aria-pressed="${!r.caught}">Got away</button></div>${r.caught?`<label class="chk"><input type="checkbox" data-g="${esc(i)}" ${r.guess?'checked':''}> Guessed the word</label>`:''}</div>`}).join('');
+  show('result');
+}
+function applyPoints(){
+  const crew=players.filter(p=>!R.imps.includes(p));let caught=0;
+  R.imps.forEach(i=>{const r=R.res[i];if(r.caught){caught++;if(r.guess)scores[i]=(scores[i]||0)+1}else scores[i]=(scores[i]||0)+2});
+  crew.forEach(c=>scores[c]=(scores[c]||0)+caught);save();
+}
+
+$('#addf').onsubmit=e=>{e.preventDefault();const v=$('#pname').value.trim().replace(/\s+/g,' ');if(!v)return;if(players.some(p=>p.toLowerCase()===v.toLowerCase())){$('#warn').textContent=`${v} is already in.`;return}players.push(v);$('#pname').value='';renderSetup();$('#pname').focus()};
+$('#plist').onclick=e=>{const b=e.target.closest('button');if(!b)return;players.splice(+b.dataset.i,1);renderSetup()};
+$('#impm').onclick=()=>{S.imps--;renderSetup()};
+$('#impp').onclick=()=>{S.imps++;renderSetup()};
+$('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;S.cats=S.cats.includes(c)?S.cats.filter(x=>x!==c):S.cats.concat(c);renderSetup()};
+$('#call').onclick=()=>{S.cats=Object.keys(CATS).concat(customList().length?['Your words']:[]);renderSetup()};
+$('#cnone').onclick=()=>{S.cats=[];renderSetup()};
+$('#custom').value=S.custom;
+$('#custom').oninput=e=>{const had=customList().length;S.custom=e.target.value;if(!had&&customList().length&&!S.cats.includes('Your words'))S.cats.push('Your words');renderSetup()};
+$('#thint').onchange=e=>{S.hint=e.target.checked;save()};
+$('#tcat').onchange=e=>{S.cat=e.target.checked;save()};
+$('#odds').oninput=e=>{S.odds=+e.target.value;renderSetup()};
+$('#scorebox').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='reset'){if(resetArm){scores={};resetArm=false}else{resetArm=true;setTimeout(()=>{resetArm=false;renderScores()},3000)}renderScores();save();return}const n=b.dataset.n;scores[n]=Math.max(0,(scores[n]||0)+ +b.dataset.d);renderScores();save()};
+$('#start').onclick=()=>newRound();
+$('#grid').onclick=e=>{const b=e.target.closest('button');if(b)openCard(b.dataset.p)};
+$('#toplay').onclick=renderPlay;
+$('#cancel').onclick=()=>{renderSetup();show('setup')};
+$('#toresult').onclick=renderResult;
+$('#ilist').onclick=e=>{const b=e.target.closest('button[data-v]');if(b){R.res[b.dataset.i].caught=b.dataset.v==='1';if(!R.res[b.dataset.i].caught)R.res[b.dataset.i].guess=false;renderResult()}};
+$('#ilist').onchange=e=>{const g=e.target.dataset.g;if(g)R.res[g].guess=e.target.checked};
+$('#next').onclick=()=>{applyPoints();renderSetup();newRound()};
+$('#nopts').onclick=()=>{renderSetup();newRound()};
+$('#back').onclick=()=>{renderSetup();show('setup')};
+
+renderSetup();
+}
+</script>
+</body>
+</html>
